@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+:root {
+  --color-background: #FFFFFF;
+  --color-ink: #31152B;
+  --color-ink-secondary: #5C4357;
+  --color-cta: #F6922E;
+  --color-accent-gold: #FFD147;
+  --color-accent-peach: #F7C5B3;
+  --color-surface: #FFF9F5;
+  --color-status-available-bg: #E6F7ED;
+  --color-status-available-text: #157347;
+  --color-status-sold-bg: #F3EEF2;
+  --color-status-sold-text: #6E5569;
+}
+
+@theme inline {
+  /* Palet Warna Resmi BoBPythons.id */
+  --color-brand-bg: #FFFFFF;
+  --color-brand-ink: #31152B;
+  --color-brand-ink-muted: #5C4357;
+  --color-brand-orange: #F6922E;
+  --color-brand-gold: #FFD147;
+  --color-brand-peach: #F7C5B3;
+  --color-brand-surface: #FFF9F5;
+
+  /* Warna Semantik Status */
+  --color-status-available-bg: #E6F7ED;
+  --color-status-available-text: #157347;
+  --color-status-sold-bg: #F3EEF2;
+  --color-status-sold-text: #6E5569;
+
+  /* Tipografi Resmi BoBPythons.id */
+  --font-heading: var(--font-fredoka), ui-rounded, system-ui, sans-serif;
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-fredoka: var(--font-fredoka), ui-rounded, system-ui, sans-serif;
+  --font-nunito: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-ink);
+  font-family: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+}
