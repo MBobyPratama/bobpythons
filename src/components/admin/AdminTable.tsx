@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { PythonListing, PythonStatus } from "@/types/python";
 import {
+  formatDobDisplay,
   formatRupiah,
   formatSexLabel,
   formatStatusLabel,
@@ -215,7 +216,8 @@ export function AdminTable({
                       </h3>
 
                       <p className="mt-0.5 text-xs text-brand-ink-muted">
-                        {formatSexLabel(item.sex)} • {item.dob} •{" "}
+                        {formatSexLabel(item.sex)} •{" "}
+                        {formatDobDisplay(item.dob, "short")} •{" "}
                         {item.weight_grams}g
                       </p>
 
@@ -367,7 +369,8 @@ export function AdminTable({
                           {formatSexLabel(item.sex)}
                         </p>
                         <p className="text-xs text-brand-ink-muted">
-                          DOB: {item.dob} • {item.weight_grams}g
+                          DOB: {formatDobDisplay(item.dob, "short")} •{" "}
+                          {item.weight_grams}g
                         </p>
                         <p className="mt-0.5 text-xs text-brand-ink-muted">
                           {item.feeding_habit}

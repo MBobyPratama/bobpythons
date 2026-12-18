@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { AlertCircle, CheckCircle2, Mars, Pencil, Sparkles, Venus } from "lucide-react";
 import type {
   PythonFormInput,
   PythonListing,
@@ -10,9 +10,16 @@ import type {
 } from "@/types/python";
 import { createClient } from "@/lib/supabase/client";
 import {
+  estimateNextCodeId,
   extractStoragePathFromPublicUrl,
+  FEEDING_HABIT_OPTIONS,
+  formatDobDisplay,
+  formatPairingInfo,
   formatRupiah,
+  INDONESIAN_MONTHS_LONG,
   parseCommaSeparatedGenes,
+  parseDobToMonthYear,
+  parsePairingInfo,
   PYTHON_IMAGES_BUCKET,
 } from "@/lib/format";
 import {
@@ -24,11 +31,13 @@ import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Toggle } from "@/components/ui/Toggle";
+import { SearchableSelect } from "@/components/ui/SearchableSelect";
 import { ImageUploader } from "@/components/admin/ImageUploader";
 
 interface PythonFormProps {
   isOpen: boolean;
   editingListing: PythonListing | null;
+  existingCodeIds: string[];
   onClose: () => void;
   onSaved: (savedListing: PythonListing, mode: "create" | "edit") => void;
 }
@@ -62,6 +71,7 @@ async function deleteStorageUrls(urls: string[]): Promise<void> {
 export function PythonForm({
   isOpen,
   editingListing,
+  existingCodeIds,
   onClose,
   onSaved,
 }: PythonFormProps) {
@@ -71,6 +81,7 @@ export function PythonForm({
     <PythonFormDialog
       key={editingListing?.id ?? "create-new"}
       editingListing={editingListing}
+      existingCodeIds={existingCodeIds}
       onClose={onClose}
       onSaved={onSaved}
     />
@@ -79,21 +90,39 @@ export function PythonForm({
 
 interface PythonFormDialogProps {
   editingListing: PythonListing | null;
+  existingCodeIds: string[];
   onClose: () => void;
   onSaved: (savedListing: PythonListing, mode: "create" | "edit") => void;
 }
 
 function PythonFormDialog({
   editingListing,
+  existingCodeIds,
   onClose,
   onSaved,
 }: PythonFormDialogProps) {
   const isEditMode = editingListing !== null;
 
+  const [isManualCodeId, setIsManualCodeId] = useState(isEditMode);
+  const [autoPreviewCode, setAutoPreviewCode] = useState(() =>
+    estimateNextCodeId(existingCodeIds),
+  );
   const [codeId, setCodeId] = useState(editingListing?.code_id ?? "");
   const [morphName, setMorphName] = useState(editingListing?.morph_name ?? "");
   const [sex, setSex] = useState<PythonSex>(editingListing?.sex ?? "Male");
-  const [dob, setDob] = useState(editingListing?.dob ?? "");
+  const initialDob = parseDobToMonthYear(editingListing?.dob ?? "");
+  const [dobMonth, setDobMonth] = useState(initialDob.month);
+  const [dobYear, setDobYear] = useState(initialDob.year);
+  const dobYearOptions = useMemo(() => {
+    const currentYear = new Date().getFullYear();
+    const minYear = Math.min(2015, Number(initialDob.year) || currentYear);
+    const maxYear = Math.max(currentYear, Number(initialDob.year) || currentYear);
+    const years: string[] = [];
+    for (let y = maxYear; y >= minYear; y--) {
+      years.push(String(y));
+    }
+    return years;
+  }, [initialDob.year]);
   const [weightGrams, setWeightGrams] = useState(
     editingListing ? String(editingListing.weight_grams) : "",
   );
@@ -111,9 +140,9 @@ function PythonFormDialog({
   const [hetGenesText, setHetGenesText] = useState(
     editingListing ? editingListing.het_genes.join(", ") : "",
   );
-  const [pairingInfo, setPairingInfo] = useState(
-    editingListing?.pairing_info ?? "",
-  );
+  const initialPairing = parsePairingInfo(editingListing?.pairing_info ?? null);
+  const [pairingSire, setPairingSire] = useState(initialPairing.sire);
+  const [pairingDam, setPairingDam] = useState(initialPairing.dam);
   const [notes, setNotes] = useState(editingListing?.notes ?? "");
   const [priceIdrText, setPriceIdrText] = useState(
     editingListing && editingListing.price_idr !== null
@@ -129,6 +158,45 @@ function PythonFormDialog({
 
   const newlyUploadedRef = useRef<string[]>([]);
   const removedExistingRef = useRef<string[]>([]);
+
+  useEffect(() => {
+    if (isEditMode) return;
+    let cancelled = false;
+
+    async function loadNextPreview() {
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase.rpc(
+          "get_next_python_code_preview",
+        );
+        if (!cancelled && !error && typeof data === "string" && data.trim()) {
+          setAutoPreviewCode(data.trim());
+        }
+      } catch {
+        // Gunakan estimasi lokal jika migrasi 003 belum dijalankan
+      }
+    }
+
+    void loadNextPreview();
+    return () => {
+      cancelled = true;
+    };
+  }, [isEditMode]);
+
+  const normalizedExistingCodes = useMemo(() => {
+    const currentOriginal = editingListing?.code_id.trim().toUpperCase();
+    return new Set(
+      existingCodeIds
+        .map((id) => id.trim().toUpperCase())
+        .filter((id) => id !== currentOriginal),
+    );
+  }, [existingCodeIds, editingListing]);
+
+  const normalizedManualCode = codeId.trim().toUpperCase();
+  const isDuplicateManualCode =
+    (isEditMode || isManualCodeId) &&
+    normalizedManualCode.length > 0 &&
+    normalizedExistingCodes.has(normalizedManualCode);
 
   async function handleCancel() {
     if (isSubmitting) return;
@@ -165,19 +233,28 @@ function PythonFormDialog({
     event.preventDefault();
     setErrorMessage(null);
 
-    const trimmedCodeId = codeId.trim();
+    const trimmedCodeId = codeId.trim().toUpperCase();
     const trimmedMorphName = morphName.trim();
-    const trimmedDob = dob.trim();
+    const trimmedDob =
+      dobMonth && dobYear ? `${dobYear}-${dobMonth}` : "";
     const trimmedFeeding = feedingHabit.trim();
     const parsedWeight = Number.parseInt(weightGrams.trim(), 10);
 
-    if (!trimmedCodeId) {
-      setErrorMessage("Kode ID wajib diisi (contoh: BP-2601).");
-      return;
-    }
-    if (trimmedCodeId.length > INPUT_LIMITS.codeId) {
-      setErrorMessage(`Kode ID maksimal ${INPUT_LIMITS.codeId} karakter.`);
-      return;
+    if (isEditMode || isManualCodeId) {
+      if (!trimmedCodeId) {
+        setErrorMessage("Kode ID wajib diisi (contoh: BP-26001).");
+        return;
+      }
+      if (trimmedCodeId.length > INPUT_LIMITS.codeId) {
+        setErrorMessage(`Kode ID maksimal ${INPUT_LIMITS.codeId} karakter.`);
+        return;
+      }
+      if (normalizedExistingCodes.has(trimmedCodeId)) {
+        setErrorMessage(
+          `Kode ID "${trimmedCodeId}" sudah digunakan oleh listing lain. Gunakan Kode ID yang berbeda.`,
+        );
+        return;
+      }
     }
     if (!trimmedMorphName) {
       setErrorMessage("Nama Morph wajib diisi.");
@@ -190,7 +267,7 @@ function PythonFormDialog({
       return;
     }
     if (!trimmedDob) {
-      setErrorMessage("DOB / Tanggal menetas wajib diisi (contoh: Maret 2026).");
+      setErrorMessage("Bulan dan tahun menetas (DOB) wajib dipilih.");
       return;
     }
     if (trimmedDob.length > INPUT_LIMITS.dob) {
@@ -202,7 +279,7 @@ function PythonFormDialog({
       return;
     }
     if (!trimmedFeeding) {
-      setErrorMessage("Kebiasaan makan wajib diisi.");
+      setErrorMessage("Kebiasaan makan wajib dipilih.");
       return;
     }
     if (trimmedFeeding.length > INPUT_LIMITS.feedingHabit) {
@@ -211,9 +288,10 @@ function PythonFormDialog({
       );
       return;
     }
-    if (pairingInfo.trim().length > INPUT_LIMITS.pairingInfo) {
+    const combinedPairing = formatPairingInfo(pairingSire, pairingDam);
+    if (combinedPairing && combinedPairing.length > INPUT_LIMITS.pairingInfo) {
       setErrorMessage(
-        `Silsilah indukan maksimal ${INPUT_LIMITS.pairingInfo} karakter.`,
+        `Gabungan Silsilah Sire & Dam maksimal ${INPUT_LIMITS.pairingInfo} karakter.`,
       );
       return;
     }
@@ -269,7 +347,7 @@ function PythonFormDialog({
     }
 
     const payload: PythonFormInput = {
-      code_id: trimmedCodeId,
+      ...(isEditMode || isManualCodeId ? { code_id: trimmedCodeId } : {}),
       morph_name: trimmedMorphName,
       visual_genes: parsedVisualGenes,
       het_genes: parsedHetGenes,
@@ -277,7 +355,7 @@ function PythonFormDialog({
       dob: trimmedDob,
       weight_grams: parsedWeight,
       feeding_habit: trimmedFeeding,
-      pairing_info: pairingInfo.trim() || null,
+      pairing_info: combinedPairing,
       notes: notes.trim() || null,
       price_idr: parsedPrice,
       show_price: showPrice,
@@ -316,18 +394,31 @@ function PythonFormDialog({
         newlyUploadedRef.current = [];
         onSaved(data, "edit");
       } else {
-        const { data, error } = await supabase
+        let insertResult = await supabase
           .from("pythons")
           .insert(payload)
           .select("*")
           .single<PythonListing>();
 
-        if (error) {
+        // Fallback aman jika migrasi 003_auto_code_id.sql belum dijalankan di Supabase
+        if (
+          insertResult.error?.code === "23502" &&
+          !isManualCodeId &&
+          !payload.code_id
+        ) {
+          insertResult = await supabase
+            .from("pythons")
+            .insert({ ...payload, code_id: autoPreviewCode })
+            .select("*")
+            .single<PythonListing>();
+        }
+
+        if (insertResult.error) {
           setErrorMessage(
             mapDatabaseErrorMessage(
-              error,
+              insertResult.error,
               "Gagal menyimpan listing baru. Silakan periksa kembali data Anda.",
-              { codeId: trimmedCodeId },
+              { codeId: isManualCodeId ? trimmedCodeId : autoPreviewCode },
             ),
           );
           setIsSubmitting(false);
@@ -335,7 +426,7 @@ function PythonFormDialog({
         }
 
         newlyUploadedRef.current = [];
-        onSaved(data, "create");
+        onSaved(insertResult.data, "create");
       }
     } catch {
       setErrorMessage(
@@ -385,23 +476,91 @@ function PythonFormDialog({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label
-                htmlFor="code_id"
-                className="mb-1.5 block text-sm font-semibold text-brand-ink"
-              >
-                Kode ID <span className="text-red-600">*</span>
-              </label>
-              <input
-                id="code_id"
-                type="text"
-                maxLength={INPUT_LIMITS.codeId}
-                required
-                disabled={isSubmitting}
-                value={codeId}
-                onChange={(event) => setCodeId(event.target.value)}
-                placeholder="Contoh: BP-2601"
-                className="w-full rounded-xl border border-brand-ink/20 bg-brand-bg px-3.5 py-2.5 text-sm text-brand-ink placeholder:text-brand-ink/40 focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/25 disabled:opacity-60"
-              />
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label
+                  htmlFor="code_id"
+                  className="block text-sm font-semibold text-brand-ink"
+                >
+                  Kode ID <span className="text-red-600">*</span>
+                </label>
+
+                {!isEditMode && (
+                  <button
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => {
+                      if (!isManualCodeId) {
+                        setIsManualCodeId(true);
+                        if (!codeId.trim()) {
+                          setCodeId(autoPreviewCode);
+                        }
+                      } else {
+                        setIsManualCodeId(false);
+                        setCodeId("");
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold text-brand-orange-text transition hover:bg-brand-peach/30 disabled:opacity-50"
+                  >
+                    {isManualCodeId ? (
+                      <>
+                        <Sparkles className="h-3 w-3" />
+                        <span>Pakai Otomatis</span>
+                      </>
+                    ) : (
+                      <>
+                        <Pencil className="h-3 w-3" />
+                        <span>Ubah Manual</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+
+              {!isEditMode && !isManualCodeId ? (
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-brand-ink/15 bg-brand-bg px-3.5 py-2.5">
+                  <span className="font-heading text-sm font-semibold tracking-wide text-brand-ink">
+                    {autoPreviewCode}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-brand-gold px-2.5 py-0.5 text-[11px] font-bold text-brand-ink">
+                    <Sparkles className="h-3 w-3" />
+                    Otomatis
+                  </span>
+                </div>
+              ) : (
+                <input
+                  id="code_id"
+                  type="text"
+                  maxLength={INPUT_LIMITS.codeId}
+                  required
+                  disabled={isSubmitting}
+                  value={codeId}
+                  onChange={(event) =>
+                    setCodeId(event.target.value.toUpperCase())
+                  }
+                  placeholder={`Contoh: ${autoPreviewCode}`}
+                  className={`w-full rounded-xl border bg-brand-bg px-3.5 py-2.5 text-sm font-semibold uppercase text-brand-ink placeholder:font-normal placeholder:normal-case placeholder:text-brand-ink/40 focus:outline-none focus:ring-2 disabled:opacity-60 ${
+                    isDuplicateManualCode
+                      ? "border-red-400 focus:border-red-500 focus:ring-red-200"
+                      : "border-brand-ink/20 focus:border-brand-orange focus:ring-brand-orange/25"
+                  }`}
+                />
+              )}
+
+              {!isEditMode && !isManualCodeId ? (
+                <p className="mt-1 text-xs text-brand-ink-muted">
+                  Dibuat otomatis &amp; unik saat disimpan (format 3 digit per
+                  tahun).
+                </p>
+              ) : isDuplicateManualCode ? (
+                <p className="mt-1 text-xs font-semibold text-red-600">
+                  Kode ID &ldquo;{normalizedManualCode}&rdquo; sudah digunakan
+                  oleh listing lain.
+                </p>
+              ) : normalizedManualCode ? (
+                <p className="mt-1 text-xs font-semibold text-status-available-text">
+                  Kode ID unik &amp; tersedia.
+                </p>
+              ) : null}
             </div>
 
             <div>
@@ -484,25 +643,58 @@ function PythonFormDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label
-                htmlFor="dob"
-                className="mb-1.5 block text-sm font-semibold text-brand-ink"
-              >
-                DOB / Tanggal Menetas <span className="text-red-600">*</span>
-              </label>
-              <input
-                id="dob"
-                type="text"
-                maxLength={INPUT_LIMITS.dob}
-                required
-                disabled={isSubmitting}
-                value={dob}
-                onChange={(event) => setDob(event.target.value)}
-                placeholder="Contoh: Maret 2026"
-                className="w-full rounded-xl border border-brand-ink/20 bg-brand-bg px-3.5 py-2.5 text-sm text-brand-ink placeholder:text-brand-ink/40 focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/25 disabled:opacity-60"
-              />
+              <span className="mb-1.5 block text-sm font-semibold text-brand-ink">
+                DOB / Bulan &amp; Tahun Menetas{" "}
+                <span className="text-red-600">*</span>
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  id="dob_month"
+                  aria-label="Bulan menetas"
+                  required
+                  disabled={isSubmitting}
+                  value={dobMonth}
+                  onChange={(event) => setDobMonth(event.target.value)}
+                  className="w-full rounded-xl border border-brand-ink/20 bg-brand-bg px-3 py-2.5 text-sm text-brand-ink focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/25 disabled:opacity-60"
+                >
+                  <option value="">Bulan...</option>
+                  {INDONESIAN_MONTHS_LONG.map((monthName, idx) => {
+                    const value = String(idx + 1).padStart(2, "0");
+                    return (
+                      <option key={value} value={value}>
+                        {monthName}
+                      </option>
+                    );
+                  })}
+                </select>
+
+                <select
+                  id="dob_year"
+                  aria-label="Tahun menetas"
+                  required
+                  disabled={isSubmitting}
+                  value={dobYear}
+                  onChange={(event) => setDobYear(event.target.value)}
+                  className="w-full rounded-xl border border-brand-ink/20 bg-brand-bg px-3 py-2.5 text-sm text-brand-ink focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/25 disabled:opacity-60"
+                >
+                  <option value="">Tahun...</option>
+                  {dobYearOptions.map((year) => (
+                    <option key={year} value={year}>
+                      {year}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {dobMonth && dobYear && (
+                <p className="mt-1 text-xs text-brand-ink-muted">
+                  Tampilan katalog:{" "}
+                  <strong className="text-brand-ink">
+                    {formatDobDisplay(`${dobYear}-${dobMonth}`, "long")}
+                  </strong>
+                </p>
+              )}
             </div>
 
             <div>
@@ -526,31 +718,34 @@ function PythonFormDialog({
                 className="w-full rounded-xl border border-brand-ink/20 bg-brand-bg px-3.5 py-2.5 text-sm text-brand-ink placeholder:text-brand-ink/40 focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/25 disabled:opacity-60"
               />
             </div>
+          </div>
 
-            <div>
-              <label
-                htmlFor="feeding_habit"
-                className="mb-1.5 block text-sm font-semibold text-brand-ink"
-              >
-                Kebiasaan Makan <span className="text-red-600">*</span>
-              </label>
-              <input
-                id="feeding_habit"
-                type="text"
-                maxLength={INPUT_LIMITS.feedingHabit}
-                required
-                disabled={isSubmitting}
-                value={feedingHabit}
-                onChange={(event) => setFeedingHabit(event.target.value)}
-                placeholder="Contoh: Rat Pre-killed (Lancar)"
-                className="w-full rounded-xl border border-brand-ink/20 bg-brand-bg px-3.5 py-2.5 text-sm text-brand-ink placeholder:text-brand-ink/40 focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/25 disabled:opacity-60"
-              />
-            </div>
+          <div>
+            <label
+              htmlFor="feeding_habit"
+              className="mb-1.5 block text-sm font-semibold text-brand-ink"
+            >
+              Kebiasaan Makan <span className="text-red-600">*</span>
+            </label>
+            <SearchableSelect
+              id="feeding_habit"
+              options={FEEDING_HABIT_OPTIONS}
+              value={feedingHabit}
+              onChange={setFeedingHabit}
+              disabled={isSubmitting}
+              placeholder="Pilih kebiasaan makan Ball Python..."
+              searchPlaceholder="Cari pakan (Rat, Mencit, ASF, F/T, Live)..."
+              emptyText="Pilihan pakan tidak ditemukan."
+            />
           </div>
 
           <ImageUploader
             images={images}
-            codeId={codeId}
+            codeId={
+              isEditMode || isManualCodeId
+                ? codeId || autoPreviewCode
+                : autoPreviewCode
+            }
             onChange={setImages}
             onNewUpload={handleNewUpload}
             onRemoveImage={handleRemoveImage}
@@ -625,23 +820,63 @@ function PythonFormDialog({
             </div>
           </div>
 
-          <div>
-            <label
-              htmlFor="pairing_info"
-              className="mb-1.5 block text-sm font-semibold text-brand-ink"
-            >
+          <div className="space-y-2.5">
+            <span className="block text-sm font-semibold text-brand-ink">
               Silsilah Indukan / Pairing
-            </label>
-            <input
-              id="pairing_info"
-              type="text"
-              maxLength={INPUT_LIMITS.pairingInfo}
-              disabled={isSubmitting}
-              value={pairingInfo}
-              onChange={(event) => setPairingInfo(event.target.value)}
-              placeholder="Contoh: Banana Enchi x Pastel Clown"
-              className="w-full rounded-xl border border-brand-ink/20 bg-brand-bg px-3.5 py-2.5 text-sm text-brand-ink placeholder:text-brand-ink/40 focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/25 disabled:opacity-60"
-            />
+            </span>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="pairing_sire"
+                  className="mb-1 inline-flex items-center gap-1 text-xs font-bold text-brand-ink-muted"
+                >
+                  <Mars className="h-3.5 w-3.5 text-brand-orange-text" />
+                  <span>Sire (Indukan Jantan)</span>
+                </label>
+                <input
+                  id="pairing_sire"
+                  type="text"
+                  maxLength={95}
+                  disabled={isSubmitting}
+                  value={pairingSire}
+                  onChange={(event) => setPairingSire(event.target.value)}
+                  placeholder="Contoh: Banana Enchi"
+                  className="w-full rounded-xl border border-brand-ink/20 bg-brand-bg px-3.5 py-2.5 text-sm text-brand-ink placeholder:text-brand-ink/40 focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/25 disabled:opacity-60"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="pairing_dam"
+                  className="mb-1 inline-flex items-center gap-1 text-xs font-bold text-brand-ink-muted"
+                >
+                  <Venus className="h-3.5 w-3.5 text-brand-orange-text" />
+                  <span>Dam (Indukan Betina)</span>
+                </label>
+                <input
+                  id="pairing_dam"
+                  type="text"
+                  maxLength={95}
+                  disabled={isSubmitting}
+                  value={pairingDam}
+                  onChange={(event) => setPairingDam(event.target.value)}
+                  placeholder="Contoh: Pastel Clown"
+                  className="w-full rounded-xl border border-brand-ink/20 bg-brand-bg px-3.5 py-2.5 text-sm text-brand-ink placeholder:text-brand-ink/40 focus:border-brand-orange focus:outline-none focus:ring-2 focus:ring-brand-orange/25 disabled:opacity-60"
+                />
+              </div>
+            </div>
+            {(pairingSire.trim() || pairingDam.trim()) && (
+              <p className="text-xs text-brand-ink-muted">
+                Pratinjau Pairing:{" "}
+                <strong className="text-brand-ink">
+                  {pairingSire.trim() && pairingDam.trim()
+                    ? `${pairingSire.trim()} × ${pairingDam.trim()}`
+                    : pairingSire.trim()
+                      ? `Sire: ${pairingSire.trim()}`
+                      : `Dam: ${pairingDam.trim()}`}
+                </strong>
+              </p>
+            )}
           </div>
 
           <div>

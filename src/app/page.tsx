@@ -1,5 +1,6 @@
 import type { PythonListing } from "@/types/python";
 import { createPublicClient } from "@/lib/supabase/public";
+import { formatDobDisplay } from "@/lib/format";
 import {
   CONTACT_EMAIL,
   INSTAGRAM_URL,
@@ -101,7 +102,7 @@ function buildStructuredData(listings: PythonListing[]) {
             "@type": "Product",
             sku: item.code_id,
             name: `${item.code_id} — ${item.morph_name}`,
-            description: `Ball Python ${item.morph_name} (${item.sex}), DOB ${item.dob}, bobot ${item.weight_grams}g, pakan ${item.feeding_habit}.`,
+            description: `Ball Python ${item.morph_name} (${item.sex}), DOB ${formatDobDisplay(item.dob, "long")}, bobot ${item.weight_grams}g, pakan ${item.feeding_habit}.`,
             image: item.images[0]
               ? item.images[0].startsWith("http")
                 ? item.images[0]

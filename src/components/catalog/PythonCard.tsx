@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { PythonListing } from "@/types/python";
 import {
+  formatDobDisplay,
   formatRupiah,
   formatSexLabel,
   formatStatusLabel,
@@ -328,7 +329,8 @@ export function PythonCard({ python, onSelect }: PythonCardProps) {
 
         {/* Ringkasan Spesifikasi Singkat */}
         <p className="mt-3 rounded-xl bg-brand-surface px-3 py-2 text-xs font-semibold text-brand-ink-muted">
-          {python.dob} • {python.weight_grams}g • {python.feeding_habit}
+          {formatDobDisplay(python.dob, "short")} • {python.weight_grams}g •{" "}
+          {python.feeding_habit}
         </p>
 
         {/* Harga Kondisional & Tombol CTA */}

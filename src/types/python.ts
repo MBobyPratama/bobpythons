@@ -22,7 +22,7 @@ export interface PythonListing {
 }
 
 export interface PythonFormInput {
-  code_id: string;
+  code_id?: string;
   morph_name: string;
   visual_genes: string[];
   het_genes: string[];

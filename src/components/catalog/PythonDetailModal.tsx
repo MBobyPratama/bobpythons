@@ -20,9 +20,11 @@ import {
 } from "lucide-react";
 import type { PythonListing } from "@/types/python";
 import {
+  formatDobDisplay,
   formatRupiah,
   formatSexLabel,
   formatStatusLabel,
+  parsePairingInfo,
 } from "@/lib/format";
 import { getPythonWhatsAppUrl } from "@/lib/whatsapp";
 import { Badge } from "@/components/ui/Badge";
@@ -78,6 +80,7 @@ function PythonDetailDialog({ python, onClose }: PythonDetailDialogProps) {
   const isAvailable = python.status === "available";
   const canShowPrice = python.show_price && python.price_idr !== null;
   const whatsappUrl = getPythonWhatsAppUrl(python);
+  const parsedPairing = parsePairingInfo(python.pairing_info);
   const SexIcon =
     python.sex === "Male"
       ? Mars
@@ -449,7 +452,7 @@ function PythonDetailDialog({ python, onClose }: PythonDetailDialogProps) {
                       <span>DOB</span>
                     </span>
                     <p className="mt-1 text-xs font-bold text-brand-ink sm:text-sm">
-                      {python.dob}
+                      {formatDobDisplay(python.dob, "long")}
                     </p>
                   </div>
 
@@ -483,15 +486,36 @@ function PythonDetailDialog({ python, onClose }: PythonDetailDialogProps) {
                     </p>
                   </div>
 
-                  {python.pairing_info && (
+                  {(parsedPairing.sire || parsedPairing.dam) && (
                     <div className="col-span-3 rounded-xl border border-brand-ink/10 bg-brand-bg p-3">
                       <span className="inline-flex items-center gap-1 text-[11px] font-bold text-brand-ink-muted">
                         <GitBranch className="h-3.5 w-3.5 text-brand-orange" />
                         Silsilah Indukan (Pairing)
                       </span>
-                      <p className="mt-1 text-sm font-bold text-brand-ink">
-                        {python.pairing_info}
-                      </p>
+                      <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        {parsedPairing.sire && (
+                          <div className="rounded-lg bg-brand-surface px-2.5 py-2">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-brand-ink-muted">
+                              <Mars className="h-3 w-3 text-brand-orange-text" />
+                              Sire (Jantan)
+                            </span>
+                            <p className="mt-0.5 text-xs font-bold text-brand-ink sm:text-sm">
+                              {parsedPairing.sire}
+                            </p>
+                          </div>
+                        )}
+                        {parsedPairing.dam && (
+                          <div className="rounded-lg bg-brand-surface px-2.5 py-2">
+                            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-brand-ink-muted">
+                              <Venus className="h-3 w-3 text-brand-orange-text" />
+                              Dam (Betina)
+                            </span>
+                            <p className="mt-0.5 text-xs font-bold text-brand-ink sm:text-sm">
+                              {parsedPairing.dam}
+                            </p>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>

@@ -389,6 +389,7 @@ export function AdminDashboard({
       <PythonForm
         isOpen={isFormOpen}
         editingListing={editingListing}
+        existingCodeIds={listings.map((item) => item.code_id)}
         onClose={() => {
           setIsFormOpen(false);
           setEditingListing(null);
