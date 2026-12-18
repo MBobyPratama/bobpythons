@@ -20,9 +20,10 @@ export function Navbar() {
           <Image
             src="/images/logo-header.avif"
             alt="Logo BoBPythons.id"
-            width={640}
-            height={360}
-            priority
+            width={320}
+            height={180}
+            sizes="(max-width: 640px) 128px, 160px"
+            loading="eager"
             className="h-auto w-full object-contain"
           />
         </Link>
@@ -48,9 +49,10 @@ export function Navbar() {
                 src="/images/mascot-peeking.avif"
                 alt=""
                 aria-hidden="true"
-                width={192}
-                height={192}
-                priority
+                width={96}
+                height={96}
+                sizes="(max-width: 640px) 80px, 96px"
+                loading="eager"
                 className="h-full w-full object-contain"
               />
             </div>
@@ -59,7 +61,7 @@ export function Navbar() {
               href={getGeneralWhatsAppUrl()}
               target="_blank"
               rel="noopener noreferrer"
-              className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-brand-orange px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-brand-orange/90 sm:px-4 sm:text-sm"
+              className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-brand-orange px-3.5 py-2 text-xs font-bold text-brand-ink shadow-sm transition hover:bg-brand-orange/90 sm:px-4 sm:text-sm"
             >
               <MessageCircle className="h-4 w-4" />
               <span>Chat WA</span>

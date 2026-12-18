@@ -18,7 +18,8 @@ export default function NotFoundPage() {
               alt="Halaman tidak ditemukan — Maskot BoBPythons.id"
               width={416}
               height={416}
-              priority
+              sizes="(max-width: 640px) 176px, 208px"
+              preload
               className="h-full w-full object-contain"
             />
           </div>
@@ -39,7 +40,7 @@ export default function NotFoundPage() {
           <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
               href="/"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-orange px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-brand-orange/90 sm:w-auto"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-orange px-6 py-3 text-sm font-bold text-brand-ink shadow-sm transition hover:bg-brand-orange/90 sm:w-auto"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Kembali ke Katalog</span>

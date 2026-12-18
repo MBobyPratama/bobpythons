@@ -20,6 +20,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL ?? "https://bobpythons.id",
   ),
+  alternates: {
+    canonical: "/",
+  },
   title: {
     default: "BoBPythons.id — Katalog Ball Python Pilihan",
     template: "%s | BoBPythons.id",
@@ -36,25 +39,36 @@ export const metadata: Metadata = {
     "Ball Python Clown",
   ],
   icons: {
-    icon: "/images/favicon.avif",
-    shortcut: "/images/favicon.avif",
-    apple: "/images/favicon.avif",
+    icon: [
+      { url: "/images/favicon.avif", type: "image/avif" },
+      { url: "/apple-icon.png", type: "image/png" },
+    ],
+    shortcut: "/apple-icon.png",
+    apple: "/apple-icon.png",
   },
   openGraph: {
     title: "BoBPythons.id — Katalog Ball Python Pilihan",
     description:
       "Koleksi Ball Python pilihan dari BoBPythons.id dengan informasi genetik transparan, catatan makan terpantau, dan pengiriman bergaransi D.O.A.",
+    url: "/",
     siteName: "BoBPythons.id",
     locale: "id_ID",
     type: "website",
     images: [
       {
-        url: "/images/mascot-hero.avif",
-        width: 1024,
-        height: 1024,
-        alt: "Maskot Dreamsicle BoBPythons.id",
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "BoBPythons.id — Katalog Ball Python Pilihan Indonesia",
       },
     ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "BoBPythons.id — Katalog Ball Python Pilihan",
+    description:
+      "Koleksi Ball Python pilihan dari BoBPythons.id dengan genetik transparan, catatan pakan jelas, dan garansi D.O.A 100%.",
+    images: ["/og-image.png"],
   },
 };
 

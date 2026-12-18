@@ -16,6 +16,8 @@ import {
   extractStoragePathFromPublicUrl,
   PYTHON_IMAGES_BUCKET,
 } from "@/lib/format";
+import { mapDatabaseErrorMessage } from "@/lib/validation";
+import { revalidateCatalogAction } from "@/app/admin/actions";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { PythonForm } from "@/components/admin/PythonForm";
@@ -113,6 +115,7 @@ export function AdminDashboard({
         message: `Perubahan pada ${saved.code_id} (${saved.morph_name}) berhasil disimpan.`,
       });
     }
+    void revalidateCatalogAction();
   }
 
   async function handleToggleStatus(listing: PythonListing) {
@@ -132,7 +135,14 @@ export function AdminDashboard({
         .single<PythonListing>();
 
       if (error) {
-        throw new Error(error.message);
+        setFeedback({
+          type: "error",
+          message: mapDatabaseErrorMessage(
+            error,
+            `Gagal mengubah status ${listing.code_id}. Silakan coba kembali.`,
+          ),
+        });
+        return;
       }
 
       setListings((prev) =>
@@ -144,12 +154,11 @@ export function AdminDashboard({
           nextStatus === "available" ? "Tersedia" : "Terjual"
         }.`,
       });
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Gagal memperbarui status.";
+      void revalidateCatalogAction();
+    } catch {
       setFeedback({
         type: "error",
-        message: `Gagal mengubah status ${listing.code_id}: ${message}`,
+        message: `Gagal mengubah status ${listing.code_id}. Periksa koneksi internet Anda.`,
       });
     } finally {
       setBusyIds((prev) => ({ ...prev, [listing.id]: false }));
@@ -172,7 +181,14 @@ export function AdminDashboard({
         .single<PythonListing>();
 
       if (error) {
-        throw new Error(error.message);
+        setFeedback({
+          type: "error",
+          message: mapDatabaseErrorMessage(
+            error,
+            `Gagal mengubah visibilitas harga ${listing.code_id}. Silakan coba kembali.`,
+          ),
+        });
+        return;
       }
 
       setListings((prev) =>
@@ -184,14 +200,11 @@ export function AdminDashboard({
           nextShowPrice ? "Aktif (Ditampilkan)" : "Nonaktif (Tanya WA)"
         }.`,
       });
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Gagal memperbarui visibilitas harga.";
+      void revalidateCatalogAction();
+    } catch {
       setFeedback({
         type: "error",
-        message: `Gagal mengubah visibilitas harga ${listing.code_id}: ${message}`,
+        message: `Gagal mengubah visibilitas harga ${listing.code_id}. Periksa koneksi internet Anda.`,
       });
     } finally {
       setBusyIds((prev) => ({ ...prev, [listing.id]: false }));
@@ -214,7 +227,14 @@ export function AdminDashboard({
         .eq("id", deletingListing.id);
 
       if (deleteRowError) {
-        throw new Error(deleteRowError.message);
+        setFeedback({
+          type: "error",
+          message: mapDatabaseErrorMessage(
+            deleteRowError,
+            `Gagal menghapus ${deletingListing.code_id}. Silakan coba kembali.`,
+          ),
+        });
+        return;
       }
 
       // 2. Bersihkan seluruh foto terkait di bucket Supabase Storage
@@ -234,12 +254,11 @@ export function AdminDashboard({
         message: `Listing ${deletingListing.code_id} (${deletingListing.morph_name}) beserta fotonya telah dihapus.`,
       });
       setDeletingListing(null);
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Gagal menghapus listing.";
+      void revalidateCatalogAction();
+    } catch {
       setFeedback({
         type: "error",
-        message: `Gagal menghapus ${deletingListing.code_id}: ${message}`,
+        message: `Gagal menghapus ${deletingListing.code_id}. Periksa koneksi internet Anda.`,
       });
     } finally {
       setIsDeleting(false);

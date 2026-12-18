@@ -32,7 +32,7 @@ export function Footer() {
                   href={getGeneralWhatsAppUrl()}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-full bg-brand-orange px-4 py-2 text-sm font-bold text-white transition hover:bg-brand-orange/90"
+                  className="inline-flex items-center gap-2 rounded-full bg-brand-orange px-4 py-2 text-sm font-bold text-brand-ink transition hover:bg-brand-orange/90"
                 >
                   <MessageCircle className="h-4 w-4" />
                   <span>WA {WHATSAPP_DISPLAY}</span>

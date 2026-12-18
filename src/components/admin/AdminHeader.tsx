@@ -31,9 +31,10 @@ export function AdminHeader({ userEmail }: AdminHeaderProps) {
             <Image
               src="/images/logo-header.avif"
               alt="Logo BoBPythons.id"
-              width={640}
-              height={360}
-              priority
+              width={320}
+              height={180}
+              sizes="(max-width: 640px) 112px, 128px"
+              preload
               className="h-auto w-full object-contain"
             />
           </Link>

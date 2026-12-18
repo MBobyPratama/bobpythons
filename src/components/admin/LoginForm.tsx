@@ -147,7 +147,7 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={isLoading}
-        className="mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-brand-orange px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-brand-orange/90 focus:outline-none focus:ring-2 focus:ring-brand-orange/40 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
+        className="mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-brand-orange px-5 py-3 text-sm font-bold text-brand-ink shadow-sm transition hover:bg-brand-orange/90 focus:outline-none focus:ring-2 focus:ring-brand-ink/40 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-70"
       >
         {isLoading ? (
           <>

@@ -1,11 +1,7 @@
 import Image from "next/image";
 import { ArrowDown, CheckCircle2, ShieldCheck } from "lucide-react";
 
-interface HeroProps {
-  availableCount: number;
-}
-
-export function Hero({ availableCount }: HeroProps) {
+export function Hero() {
   return (
     <section className="relative overflow-hidden border-b border-brand-ink/10 bg-brand-surface">
       {/* Aksen dekoratif lembut 2D */}
@@ -21,18 +17,13 @@ export function Hero({ availableCount }: HeroProps) {
       <div className="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-12 lg:gap-10 lg:py-16">
         {/* Teks Hero */}
         <div className="order-2 text-center lg:order-1 lg:col-span-7 lg:text-left">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-ink/10 bg-brand-gold/55 px-3.5 py-1 text-xs font-bold text-brand-ink">
-            <span>Breeder Rumahan Ball Python Indonesia</span>
-            {availableCount > 0 && (
-              <span className="rounded-full bg-brand-bg px-2 py-0.5 text-[11px] font-bold text-status-available-text">
-                {availableCount} Tersedia
-              </span>
-            )}
+          <span className="inline-flex items-center rounded-full border border-brand-ink/10 bg-brand-gold/55 px-3.5 py-1 text-xs font-bold text-brand-ink">
+            Breeder Rumahan Ball Python Indonesia
           </span>
 
           <h1 className="mt-4 font-heading text-3xl font-semibold leading-tight text-brand-ink sm:text-4xl lg:text-5xl">
             Koleksi Ball Python Pilihan{" "}
-            <span className="text-brand-orange">BoBPythons.id</span>
+            <span className="text-brand-orange-text">BoBPythons.id</span>
           </h1>
 
           <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-brand-ink-muted sm:text-base lg:mx-0">
@@ -44,7 +35,7 @@ export function Hero({ availableCount }: HeroProps) {
           <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
             <a
               href="#katalog"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-orange px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-brand-orange/90 sm:w-auto sm:text-base"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-brand-orange px-6 py-3 text-sm font-bold text-brand-ink shadow-sm transition hover:bg-brand-orange/90 sm:w-auto sm:text-base"
             >
               <span>Lihat Koleksi Tersedia</span>
               <ArrowDown className="h-4 w-4" />
@@ -84,7 +75,8 @@ export function Hero({ availableCount }: HeroProps) {
               width={860}
               height={860}
               sizes="(max-width: 640px) 288px, (max-width: 1024px) 350px, 430px"
-              priority
+              preload
+              fetchPriority="high"
               className="h-full w-full object-contain"
             />
           </div>

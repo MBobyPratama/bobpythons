@@ -17,6 +17,10 @@ import {
   PYTHON_IMAGES_BUCKET,
   sanitizeStorageFolder,
 } from "@/lib/format";
+import {
+  isAllowedPythonImageUrl,
+  mapStorageErrorMessage,
+} from "@/lib/validation";
 
 interface ImageUploaderProps {
   images: string[];
@@ -109,23 +113,29 @@ export function ImageUploader({
           });
 
         if (uploadStorageError) {
-          throw new Error(uploadStorageError.message);
+          setUploadError(mapStorageErrorMessage(uploadStorageError));
+          return;
         }
 
         const {
           data: { publicUrl },
         } = supabase.storage.from(PYTHON_IMAGES_BUCKET).getPublicUrl(filePath);
 
+        if (!isAllowedPythonImageUrl(publicUrl)) {
+          setUploadError(
+            "URL foto yang dihasilkan tidak valid. Periksa konfigurasi Supabase Storage.",
+          );
+          return;
+        }
+
         uploadedUrls.push(publicUrl);
         onNewUpload?.(publicUrl);
       }
 
       onChange([...images, ...uploadedUrls]);
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Gagal mengunggah foto.";
+    } catch {
       setUploadError(
-        `Gagal mengunggah foto ke Supabase Storage: ${message}. Pastikan bucket "${PYTHON_IMAGES_BUCKET}" dan kebijakan RLS sudah dibuat.`,
+        "Gagal mengunggah foto ke penyimpanan. Periksa koneksi internet dan sesi login Anda.",
       );
     } finally {
       setIsUploading(false);

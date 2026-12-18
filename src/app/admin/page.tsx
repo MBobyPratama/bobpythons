@@ -1,5 +1,6 @@
 import type { PythonListing } from "@/types/python";
 import { createClient } from "@/lib/supabase/server";
+import { mapDatabaseErrorMessage } from "@/lib/validation";
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
 
 export const dynamic = "force-dynamic";
@@ -12,9 +13,16 @@ export default async function AdminPage() {
     .select("*")
     .order("created_at", { ascending: false });
 
+  if (error) {
+    console.error("[AdminPage] Gagal memuat daftar pythons:", error.code);
+  }
+
   const listings: PythonListing[] = (data as PythonListing[] | null) ?? [];
   const initialError = error
-    ? `Gagal memuat daftar Ball Python dari Supabase: ${error.message}. Pastikan skrip migrasi 001_initial_schema.sql sudah dijalankan.`
+    ? mapDatabaseErrorMessage(
+        error,
+        "Gagal memuat daftar Ball Python. Pastikan koneksi dan migrasi database Supabase sudah siap.",
+      )
     : null;
 
   return (

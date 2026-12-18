@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { RotateCcw } from "lucide-react";
 import { InstagramIcon } from "@/components/ui/InstagramIcon";
@@ -12,7 +13,14 @@ import {
   type CatalogStatusFilter,
 } from "@/components/catalog/FilterBar";
 import { PythonCard } from "@/components/catalog/PythonCard";
-import { PythonDetailModal } from "@/components/catalog/PythonDetailModal";
+
+const PythonDetailModal = dynamic(
+  () =>
+    import("@/components/catalog/PythonDetailModal").then(
+      (mod) => mod.PythonDetailModal,
+    ),
+  { ssr: false },
+);
 
 interface CatalogSectionProps {
   initialListings: PythonListing[];
@@ -97,8 +105,8 @@ export function CatalogSection({ initialListings }: CatalogSectionProps) {
               Katalog Ball Python
             </h2>
             <p className="mt-1 text-sm text-brand-ink-muted">
-              Klik foto atau nama morph untuk melihat galeri lengkap, silsilah,
-              dan catatan makan.
+              Tahan &amp; geser foto untuk melihat sudut lain, atau klik foto
+              dan nama morph untuk membuka detail lengkap.
             </p>
           </div>
           <p className="text-xs font-bold text-brand-ink-muted">
@@ -121,6 +129,11 @@ export function CatalogSection({ initialListings }: CatalogSectionProps) {
         />
 
         {/* Grid Katalog atau Empty State */}
+        <div
+          id="catalog-results-panel"
+          role="tabpanel"
+          aria-labelledby={`tab-${statusFilter}`}
+        >
         {filteredListings.length > 0 ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
             {filteredListings.map((python) => (
@@ -155,7 +168,7 @@ export function CatalogSection({ initialListings }: CatalogSectionProps) {
                 href={INSTAGRAM_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-bold text-brand-orange hover:underline"
+                className="font-bold text-brand-orange-text hover:underline"
               >
                 {INSTAGRAM_HANDLE}
               </a>{" "}
@@ -167,7 +180,7 @@ export function CatalogSection({ initialListings }: CatalogSectionProps) {
                 href={INSTAGRAM_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-full bg-brand-orange px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-orange/90"
+                className="inline-flex items-center gap-2 rounded-full bg-brand-orange px-5 py-2.5 text-sm font-bold text-brand-ink shadow-sm transition hover:bg-brand-orange/90"
               >
                 <InstagramIcon className="h-4 w-4" />
                 <span>Pantau {INSTAGRAM_HANDLE}</span>
@@ -216,20 +229,23 @@ export function CatalogSection({ initialListings }: CatalogSectionProps) {
             <button
               type="button"
               onClick={handleResetFilters}
-              className="mt-6 inline-flex items-center gap-2 rounded-full bg-brand-orange px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-brand-orange/90"
+              className="mt-6 inline-flex items-center gap-2 rounded-full bg-brand-orange px-5 py-2.5 text-sm font-bold text-brand-ink shadow-sm transition hover:bg-brand-orange/90"
             >
               <RotateCcw className="h-4 w-4" />
               <span>Reset Filter</span>
             </button>
           </div>
         )}
+        </div>
       </div>
 
-      {/* Modal Detail Ular */}
-      <PythonDetailModal
-        python={selectedPython}
-        onClose={() => setSelectedPython(null)}
-      />
+      {/* Modal Detail Ular (di-load secara dinamis saat dibutuhkan) */}
+      {selectedPython && (
+        <PythonDetailModal
+          python={selectedPython}
+          onClose={() => setSelectedPython(null)}
+        />
+      )}
     </section>
   );
 }

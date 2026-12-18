@@ -2,6 +2,7 @@
 
 import { useEffect, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { lockBodyScroll } from "@/lib/scrollLock";
 
 interface ModalProps {
   isOpen: boolean;
@@ -24,9 +25,11 @@ export function Modal({
 }: ModalProps) {
   useEffect(() => {
     if (!isOpen) return;
+    return lockBodyScroll();
+  }, [isOpen]);
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+  useEffect(() => {
+    if (!isOpen) return;
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && !preventClose) {
@@ -36,7 +39,6 @@ export function Modal({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen, onClose, preventClose]);

@@ -6,10 +6,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    /*
-     * Cocokkan seluruh rute kecuali file statis & aset gambar Next.js
-     */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif)$).*)",
-  ],
+  // Jalankan validasi sesi Supabase hanya pada rute admin & login
+  // agar halaman katalog publik (/) tidak terkena latensi auth network call
+  matcher: ["/admin/:path*", "/login"],
 };

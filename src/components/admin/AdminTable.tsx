@@ -76,7 +76,7 @@ export function AdminTable({
                 onClick={() => onStatusFilterChange(tab.value)}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition sm:text-sm ${
                   active
-                    ? "bg-brand-orange text-white shadow-sm"
+                    ? "bg-brand-orange text-brand-ink shadow-sm"
                     : "border border-brand-ink/15 bg-brand-surface text-brand-ink hover:bg-brand-peach/30"
                 }`}
               >
@@ -84,7 +84,7 @@ export function AdminTable({
                 <span
                   className={`rounded-full px-1.5 py-0.5 text-[11px] ${
                     active
-                      ? "bg-white/25 text-white"
+                      ? "bg-brand-ink/15 text-brand-ink"
                       : "bg-brand-bg text-brand-ink-muted"
                   }`}
                 >
@@ -110,7 +110,7 @@ export function AdminTable({
               type="button"
               onClick={() => onSearchQueryChange("")}
               aria-label="Hapus pencarian"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-brand-ink/50 hover:text-brand-ink"
+              className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-brand-ink/60 hover:text-brand-ink"
             >
               <X className="h-3.5 w-3.5" />
             </button>

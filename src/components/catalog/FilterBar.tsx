@@ -64,13 +64,15 @@ export function FilterBar({
             return (
               <button
                 key={tab.value}
+                id={`tab-${tab.value}`}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                aria-controls="catalog-results-panel"
                 onClick={() => onStatusFilterChange(tab.value)}
                 className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition sm:text-sm ${
                   active
-                    ? "bg-brand-orange text-white shadow-sm"
+                    ? "bg-brand-orange text-brand-ink shadow-sm"
                     : "border border-brand-ink/15 bg-brand-bg text-brand-ink hover:bg-brand-peach/30"
                 }`}
               >
@@ -78,7 +80,7 @@ export function FilterBar({
                 <span
                   className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
                     active
-                      ? "bg-white/25 text-white"
+                      ? "bg-brand-ink/15 text-brand-ink"
                       : "bg-brand-surface text-brand-ink-muted"
                   }`}
                 >
@@ -105,7 +107,7 @@ export function FilterBar({
               type="button"
               onClick={() => onSearchQueryChange("")}
               aria-label="Hapus kata kunci pencarian"
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-brand-ink/50 transition hover:bg-brand-surface hover:text-brand-ink"
+              className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-brand-ink/60 transition hover:bg-brand-surface hover:text-brand-ink"
             >
               <X className="h-4 w-4" />
             </button>
@@ -125,7 +127,7 @@ export function FilterBar({
               key={option.value}
               type="button"
               onClick={() => onSexFilterChange(option.value)}
-              className={`rounded-full px-3 py-1 text-xs font-bold transition ${
+              className={`min-h-[28px] rounded-full px-3 py-1.5 text-xs font-bold transition ${
                 active
                   ? "bg-brand-ink text-white"
                   : "border border-brand-ink/15 bg-brand-bg text-brand-ink hover:bg-brand-peach/30"

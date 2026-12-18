@@ -15,6 +15,11 @@ import {
   parseCommaSeparatedGenes,
   PYTHON_IMAGES_BUCKET,
 } from "@/lib/format";
+import {
+  INPUT_LIMITS,
+  isAllowedPythonImageUrl,
+  mapDatabaseErrorMessage,
+} from "@/lib/validation";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -170,12 +175,26 @@ function PythonFormDialog({
       setErrorMessage("Kode ID wajib diisi (contoh: BP-2601).");
       return;
     }
+    if (trimmedCodeId.length > INPUT_LIMITS.codeId) {
+      setErrorMessage(`Kode ID maksimal ${INPUT_LIMITS.codeId} karakter.`);
+      return;
+    }
     if (!trimmedMorphName) {
       setErrorMessage("Nama Morph wajib diisi.");
       return;
     }
+    if (trimmedMorphName.length > INPUT_LIMITS.morphName) {
+      setErrorMessage(
+        `Nama Morph maksimal ${INPUT_LIMITS.morphName} karakter.`,
+      );
+      return;
+    }
     if (!trimmedDob) {
       setErrorMessage("DOB / Tanggal menetas wajib diisi (contoh: Maret 2026).");
+      return;
+    }
+    if (trimmedDob.length > INPUT_LIMITS.dob) {
+      setErrorMessage(`DOB maksimal ${INPUT_LIMITS.dob} karakter.`);
       return;
     }
     if (!Number.isFinite(parsedWeight) || parsedWeight <= 0) {
@@ -186,8 +205,50 @@ function PythonFormDialog({
       setErrorMessage("Kebiasaan makan wajib diisi.");
       return;
     }
+    if (trimmedFeeding.length > INPUT_LIMITS.feedingHabit) {
+      setErrorMessage(
+        `Kebiasaan makan maksimal ${INPUT_LIMITS.feedingHabit} karakter.`,
+      );
+      return;
+    }
+    if (pairingInfo.trim().length > INPUT_LIMITS.pairingInfo) {
+      setErrorMessage(
+        `Silsilah indukan maksimal ${INPUT_LIMITS.pairingInfo} karakter.`,
+      );
+      return;
+    }
+    if (notes.trim().length > INPUT_LIMITS.notes) {
+      setErrorMessage(
+        `Catatan tambahan maksimal ${INPUT_LIMITS.notes} karakter.`,
+      );
+      return;
+    }
+    if (
+      parsedVisualGenes.length > INPUT_LIMITS.maxGenes ||
+      parsedHetGenes.length > INPUT_LIMITS.maxGenes
+    ) {
+      setErrorMessage(
+        `Jumlah tag gen masing-masing maksimal ${INPUT_LIMITS.maxGenes} item.`,
+      );
+      return;
+    }
+    if (
+      parsedVisualGenes.some((g) => g.length > INPUT_LIMITS.maxGeneLength) ||
+      parsedHetGenes.some((g) => g.length > INPUT_LIMITS.maxGeneLength)
+    ) {
+      setErrorMessage(
+        `Panjang setiap nama gen maksimal ${INPUT_LIMITS.maxGeneLength} karakter.`,
+      );
+      return;
+    }
     if (images.length === 0) {
       setErrorMessage("Unggah minimal 1 foto Ball Python terlebih dahulu.");
+      return;
+    }
+    if (!images.every(isAllowedPythonImageUrl)) {
+      setErrorMessage(
+        "Terdapat URL foto yang tidak berasal dari penyimpanan resmi BoBPythons.id.",
+      );
       return;
     }
 
@@ -237,13 +298,13 @@ function PythonFormDialog({
           .single<PythonListing>();
 
         if (error) {
-          if (error.code === "23505") {
-            setErrorMessage(
-              `Kode ID "${trimmedCodeId}" sudah digunakan oleh listing lain. Gunakan Kode ID yang berbeda.`,
-            );
-          } else {
-            setErrorMessage(`Gagal memperbarui listing: ${error.message}`);
-          }
+          setErrorMessage(
+            mapDatabaseErrorMessage(
+              error,
+              "Gagal memperbarui listing. Silakan periksa kembali data Anda.",
+              { codeId: trimmedCodeId },
+            ),
+          );
           setIsSubmitting(false);
           return;
         }
@@ -262,13 +323,13 @@ function PythonFormDialog({
           .single<PythonListing>();
 
         if (error) {
-          if (error.code === "23505") {
-            setErrorMessage(
-              `Kode ID "${trimmedCodeId}" sudah terdaftar. Gunakan Kode ID yang unik.`,
-            );
-          } else {
-            setErrorMessage(`Gagal menyimpan listing baru: ${error.message}`);
-          }
+          setErrorMessage(
+            mapDatabaseErrorMessage(
+              error,
+              "Gagal menyimpan listing baru. Silakan periksa kembali data Anda.",
+              { codeId: trimmedCodeId },
+            ),
+          );
           setIsSubmitting(false);
           return;
         }
@@ -276,12 +337,10 @@ function PythonFormDialog({
         newlyUploadedRef.current = [];
         onSaved(data, "create");
       }
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Terjadi kesalahan saat menyimpan data.";
-      setErrorMessage(message);
+    } catch {
+      setErrorMessage(
+        "Terjadi kesalahan saat menyimpan data. Periksa koneksi internet Anda lalu coba lagi.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -335,6 +394,7 @@ function PythonFormDialog({
               <input
                 id="code_id"
                 type="text"
+                maxLength={INPUT_LIMITS.codeId}
                 required
                 disabled={isSubmitting}
                 value={codeId}
@@ -354,6 +414,7 @@ function PythonFormDialog({
               <input
                 id="morph_name"
                 type="text"
+                maxLength={INPUT_LIMITS.morphName}
                 required
                 disabled={isSubmitting}
                 value={morphName}
@@ -380,7 +441,7 @@ function PythonFormDialog({
                       onClick={() => setSex(option.value)}
                       className={`rounded-xl border px-2.5 py-2 text-xs font-bold transition ${
                         active
-                          ? "border-brand-orange bg-brand-orange text-white shadow-sm"
+                          ? "border-brand-orange bg-brand-orange text-brand-ink shadow-sm"
                           : "border-brand-ink/15 bg-brand-bg text-brand-ink hover:bg-brand-surface"
                       }`}
                     >
@@ -434,6 +495,7 @@ function PythonFormDialog({
               <input
                 id="dob"
                 type="text"
+                maxLength={INPUT_LIMITS.dob}
                 required
                 disabled={isSubmitting}
                 value={dob}
@@ -475,6 +537,7 @@ function PythonFormDialog({
               <input
                 id="feeding_habit"
                 type="text"
+                maxLength={INPUT_LIMITS.feedingHabit}
                 required
                 disabled={isSubmitting}
                 value={feedingHabit}
@@ -572,6 +635,7 @@ function PythonFormDialog({
             <input
               id="pairing_info"
               type="text"
+              maxLength={INPUT_LIMITS.pairingInfo}
               disabled={isSubmitting}
               value={pairingInfo}
               onChange={(event) => setPairingInfo(event.target.value)}
@@ -590,6 +654,7 @@ function PythonFormDialog({
             <textarea
               id="notes"
               rows={3}
+              maxLength={INPUT_LIMITS.notes}
               disabled={isSubmitting}
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
